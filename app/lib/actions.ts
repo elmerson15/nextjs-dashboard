@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import postgres from 'postgres';
 
-// Connect to PostgreSQL
+// ✅ Connect to PostgreSQL
 const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
 // --------------------------
@@ -16,7 +16,7 @@ const FormSchema = z.object({
   customerId: z.string({
     invalid_type_error: 'Please select a customer.',
   }),
-  amount: z.coerce.number().gt(0, { message: 'Please enter an amount greater than $0.' }), // Convert from string to number safely
+  amount: z.coerce.number().gt(0, { message: 'Please enter an amount greater than $0.' }),
   status: z.enum(['pending', 'paid'], {
     invalid_type_error: 'Please select an invoice status.',
   }),
@@ -33,7 +33,6 @@ const UpdateInvoice = FormSchema.omit({ id: true, date: true });
 // ✅ Create Invoice
 // --------------------------
 export async function createInvoice(formData: FormData) {
-  // Validate and extract data
   const { customerId, amount, status } = CreateInvoice.parse({
     customerId: formData.get('customerId'),
     amount: formData.get('amount'),
@@ -42,23 +41,6 @@ export async function createInvoice(formData: FormData) {
 
   const amountInCents = amount * 100;
   const date = new Date().toISOString().split('T')[0];
-  try {
-    await sql`
-      INSERT INTO invoices (customer_id, amount, status, date)
-      VALUES (${customerId}, ${amountInCents}, ${status}, ${date})
-    `;
-  } catch (error) {
-    // We'll also log the error to the console for now
-    console.error(error);
-    return {
-      message: 'Database Error: Failed to Create Invoice.',
-    };
-  }
-  // Insert new record
-  await sql`
-    INSERT INTO invoices (customer_id, amount, status, date)
-    VALUES (${customerId}, ${amountInCents}, ${status}, ${date})
-  `;
 
   try {
     await sql`
@@ -66,13 +48,10 @@ export async function createInvoice(formData: FormData) {
       VALUES (${customerId}, ${amountInCents}, ${status}, ${date})
     `;
   } catch (error) {
-    // We'll also log the error to the console for now
-    console.error(error);
-    return {
-      message: 'Database Error: Failed to Create Invoice.',
-    };
+    console.error('❌ Database Error (createInvoice):', error);
+    return { message: 'Database Error: Failed to Create Invoice.' };
   }
-  // Revalidate and redirect
+
   revalidatePath('/dashboard/invoices');
   redirect('/dashboard/invoices');
 }
@@ -81,7 +60,6 @@ export async function createInvoice(formData: FormData) {
 // ✅ Update Invoice
 // --------------------------
 export async function updateInvoice(id: string, formData: FormData) {
-  // Validate and extract data
   const { customerId, amount, status } = UpdateInvoice.parse({
     customerId: formData.get('customerId'),
     amount: formData.get('amount'),
@@ -89,35 +67,34 @@ export async function updateInvoice(id: string, formData: FormData) {
   });
 
   const amountInCents = amount * 100;
+
   try {
     await sql`
-        UPDATE invoices
-        SET customer_id = ${customerId}, amount = ${amountInCents}, status = ${status}
-        WHERE id = ${id}
-      `;
+      UPDATE invoices
+      SET customer_id = ${customerId},
+          amount = ${amountInCents},
+          status = ${status}
+      WHERE id = ${id}
+    `;
   } catch (error) {
-    // We'll also log the error to the console for now
-    console.error(error);
+    console.error('❌ Database Error (updateInvoice):', error);
     return { message: 'Database Error: Failed to Update Invoice.' };
   }
 
-  // Update record
-  await sql`
-    UPDATE invoices
-    SET customer_id = ${customerId},
-        amount = ${amountInCents},
-        status = ${status}
-    WHERE id = ${id}
-  `;
-
-  // Revalidate and redirect
   revalidatePath('/dashboard/invoices');
   redirect('/dashboard/invoices');
 }
 
+// --------------------------
+// ✅ Delete Invoice
+// --------------------------
 export async function deleteInvoice(id: string) {
+  try {
+    await sql`DELETE FROM invoices WHERE id = ${id}`;
+  } catch (error) {
+    console.error('❌ Database Error (deleteInvoice):', error);
+    return { message: 'Database Error: Failed to Delete Invoice.' };
+  }
 
-
-  await sql`DELETE FROM invoices WHERE id = ${id}`;
   revalidatePath('/dashboard/invoices');
 }
