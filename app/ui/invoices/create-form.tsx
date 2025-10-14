@@ -11,9 +11,9 @@ import {
 import { Button } from '@/app/ui/button';
 import { createInvoice } from '@/app/lib/actions';
 
-export default async function Form ({ customers }: { customers: CustomerField[] }) {
+export default async function Form({ customers }: { customers: CustomerField[] }) {
   return (
-    <form>
+    <form action={createInvoice}> {/* ✅ FIXED HERE */}
       <div className="rounded-md bg-gray-50 p-4 md:p-6">
         {/* Customer Name */}
         <div className="mb-4">
@@ -73,6 +73,7 @@ export default async function Form ({ customers }: { customers: CustomerField[] 
                   name="status"
                   type="radio"
                   value="pending"
+                  defaultChecked
                   className="h-4 w-4 cursor-pointer border-gray-300 bg-gray-100 text-gray-600 focus:ring-2"
                 />
                 <label
@@ -101,6 +102,7 @@ export default async function Form ({ customers }: { customers: CustomerField[] 
           </div>
         </fieldset>
       </div>
+
       <div className="mt-6 flex justify-end gap-4">
         <Link
           href="/dashboard/invoices"
